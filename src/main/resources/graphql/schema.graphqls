@@ -1,0 +1,175 @@
+﻿scalar Instant
+scalar LocalDate
+
+enum MovementType {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+enum VoucherType {
+  RECEIPT
+  ISSUE
+  TRANSFER
+  ADJUSTMENT
+}
+
+type Product {
+  id: ID!
+  sku: String!
+  name: String!
+  category: String
+  warehouseZone: String
+  unit: String
+  minStock: Int
+  minThreshold: Int
+  currentStock: Int
+  currentQuantity: Int
+  lowStock: Boolean
+}
+
+type StockLot {
+  id: ID!
+  productId: ID
+  lotNumber: String
+  quantity: Int
+  expirationDate: LocalDate
+}
+
+type StockMovement {
+  id: ID!
+  productId: ID
+  productSku: String
+  productName: String
+  movementType: MovementType!
+  voucherType: VoucherType
+  voucherCode: String
+  lotNumber: String
+  expirationDate: LocalDate
+  quantity: Int!
+  quantityDelta: Int
+  quantityBefore: Int
+  quantityAfter: Int
+  reason: String
+  createdBy: String
+  createdAt: Instant
+}
+
+type VoucherLine {
+  id: ID!
+  articleId: ID!
+  sku: String!
+  articleName: String!
+  quantity: Float!
+  lotCode: String
+  expirationDate: LocalDate
+}
+
+type StockVoucher {
+  id: ID!
+  reference: String!
+  type: MovementType!
+  createdAt: Instant!
+  note: String
+  lines: [VoucherLine!]!
+}
+
+type VoucherReceipt {
+  voucher: StockVoucher!
+  updatedArticles: [Product!]!
+  createdMovements: [StockMovement!]!
+}
+
+type DashboardOverview {
+  totalProducts: Int!
+  lowStockCount: Int!
+  totalUnitsInStock: Int!
+  totalMovements: Int!
+  unitsMovedLast24h: Int
+  lowStockProducts: [Product!]
+  recentMovements: [StockMovement!]
+}
+
+
+type ProductPage {
+  content: [Product!]!
+  totalElements: Int!
+  totalPages: Int!
+  page: Int!
+  size: Int!
+}
+
+type MovementPage {
+  content: [StockMovement!]!
+  totalElements: Int!
+  totalPages: Int!
+  page: Int!
+  size: Int!
+}
+
+input PageInput {
+  page: Int
+  size: Int
+}
+
+input ProductFilterInput {
+  query: String
+  lowStockOnly: Boolean
+}
+
+input MovementFilterInput {
+  productId: ID
+  movementType: MovementType
+  voucherType: VoucherType
+  voucherCode: String
+}
+
+input CreateProductInput {
+  sku: String!
+  name: String!
+  category: String
+  unit: String
+  minStock: Int
+  initialStock: Int
+}
+
+input RecordMovementInput {
+  productId: ID!
+  movementType: MovementType!
+  voucherType: VoucherType
+  voucherCode: String
+  lotNumber: String
+  expirationDate: LocalDate
+  quantity: Int!
+  reason: String
+  createdBy: String
+}
+
+input VoucherLineInput {
+  articleId: ID!
+  quantity: Float!
+  lotCode: String
+  expirationDate: LocalDate
+}
+
+input RecordMultiLineVoucherInput {
+  reference: String!
+  type: MovementType!
+  note: String
+  lines: [VoucherLineInput!]!
+}
+
+type Query {
+  dashboardOverview: DashboardOverview!
+  products(filter: ProductFilterInput, page: PageInput): ProductPage!
+  searchProducts(filter: ProductFilterInput, page: PageInput): ProductPage!
+  product(id: ID!): Product
+  movements(filter: MovementFilterInput, page: PageInput): MovementPage!
+  lotsByProduct(productId: ID!): [StockLot!]!
+}
+
+type Mutation {
+  createProduct(input: CreateProductInput!): Product!
+  recordMovement(input: RecordMovementInput!): StockMovement!
+  recordMultiLineVoucher(input: RecordMultiLineVoucherInput!): VoucherReceipt!
+}
